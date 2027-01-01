@@ -35,7 +35,7 @@ import {
 import { useModelStore, QWEN3_VL_2B_MODEL } from '../../store/useModelStore';
 import { llmService } from '../../services/llm/llmService';
 import { calculateNutrientsForGrams } from '../../store/useNutritionStore';
-import { useTranslation } from '../../i18n';
+import { useTranslation, TRANSLATIONS } from '../../i18n';
 import { COLORS } from '../../theme/colors';
 import {
   X,
@@ -763,8 +763,12 @@ export const FoodSearchAndReviewModal: React.FC<FoodSearchAndReviewModalProps> =
                         const currentCarbs = Math.round(ing.nutrients.carbsGrams * scale * 10) / 10;
                         const currentFat = Math.round(ing.nutrients.fatGrams * scale * 10) / 10;
 
-                        const isUsda = !!ing.matchedFoodItem;
+                        const isUnknown = !!ing.isUnknown;
+                        const isUsda = !isUnknown && !!ing.matchedFoodItem;
                         const displayName = ing.matchedFoodItem ? ing.matchedFoodItem.name : ing.name;
+                        const nutI18n = t.nutrition as typeof TRANSLATIONS.en.nutrition;
+                        const unknownBadge = nutI18n.unknownFoodBadge || TRANSLATIONS.en.nutrition.unknownFoodBadge;
+                        const unknownPrompt = nutI18n.unknownFoodPrompt || TRANSLATIONS.en.nutrition.unknownFoodPrompt;
 
                         return (
                           <View
@@ -778,10 +782,16 @@ export const FoodSearchAndReviewModal: React.FC<FoodSearchAndReviewModalProps> =
                               <View
                                 style={[
                                   styles.ingredientIconWrap,
-                                  isUsda ? styles.ingredientIconWrapUsda : styles.ingredientIconWrapAi,
+                                  isUnknown
+                                    ? styles.ingredientIconWrapUnknown
+                                    : isUsda
+                                    ? styles.ingredientIconWrapUsda
+                                    : styles.ingredientIconWrapAi,
                                 ]}
                               >
-                                {isUsda ? (
+                                {isUnknown ? (
+                                  <AlertCircle size={14} color="#F43F5E" />
+                                ) : isUsda ? (
                                   <ShieldCheck size={14} color="#10B981" />
                                 ) : (
                                   <Sparkles size={14} color="#F59E0B" />
@@ -797,16 +807,28 @@ export const FoodSearchAndReviewModal: React.FC<FoodSearchAndReviewModalProps> =
                                 <View
                                   style={[
                                     styles.ingredientSourceBadge,
-                                    isUsda ? styles.ingredientSourceBadgeUsda : styles.ingredientSourceBadgeAi,
+                                    isUnknown
+                                      ? styles.ingredientSourceBadgeUnknown
+                                      : isUsda
+                                      ? styles.ingredientSourceBadgeUsda
+                                      : styles.ingredientSourceBadgeAi,
                                   ]}
                                 >
                                   <Text
                                     style={[
                                       styles.ingredientSourceBadgeText,
-                                      isUsda ? { color: '#10B981' } : { color: '#F59E0B' },
+                                      isUnknown
+                                        ? { color: '#F43F5E' }
+                                        : isUsda
+                                        ? { color: '#10B981' }
+                                        : { color: '#F59E0B' },
                                     ]}
                                   >
-                                    {isUsda ? t.nutrition.usdaVerifiedBadge : t.nutrition.aiEstimatedBadge}
+                                    {isUnknown
+                                      ? unknownBadge
+                                      : isUsda
+                                      ? t.nutrition.usdaVerifiedBadge
+                                      : t.nutrition.aiEstimatedBadge}
                                   </Text>
                                 </View>
 
@@ -829,6 +851,9 @@ export const FoodSearchAndReviewModal: React.FC<FoodSearchAndReviewModalProps> =
                                   </TouchableOpacity>
                                 </View>
                               </View>
+                              {isUnknown && (
+                                <Text style={styles.unknownPromptText}>{unknownPrompt}</Text>
+                              )}
                             </View>
 
                             <View style={styles.ingredientNutrientCol}>
@@ -855,6 +880,19 @@ export const FoodSearchAndReviewModal: React.FC<FoodSearchAndReviewModalProps> =
                   <Text style={styles.calorieBigText}>{dynamicNutrients.calories}</Text>
                   <Text style={styles.calorieBigUnit}>kcal</Text>
                 </View>
+                {(() => {
+                  const unknownCount =
+                    decompositionResult?.ingredients?.filter((i) => i.isUnknown).length ?? 0;
+                  if (unknownCount <= 0) return null;
+                  const nutI18n = t.nutrition as typeof TRANSLATIONS.en.nutrition;
+                  const template =
+                    nutI18n.totalExcludesUnknown || TRANSLATIONS.en.nutrition.totalExcludesUnknown;
+                  return (
+                    <Text style={styles.unknownTotalNote}>
+                      {template.replace('{count}', String(unknownCount))}
+                    </Text>
+                  );
+                })()}
 
                 {/* 6 Macros (2x3 Grid: Protein, Carbs, Fat, Fiber, Sugar, Sodium) */}
                 <View style={styles.macrosFourRow}>
@@ -3091,6 +3129,23 @@ const styles = StyleSheet.create({
   },
   ingredientSourceBadgeAi: {
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
+  },
+  ingredientIconWrapUnknown: {
+    backgroundColor: 'rgba(244, 63, 94, 0.15)',
+  },
+  ingredientSourceBadgeUnknown: {
+    backgroundColor: 'rgba(244, 63, 94, 0.15)',
+  },
+  unknownPromptText: {
+    fontSize: 11,
+    color: '#F43F5E',
+    marginTop: 4,
+  },
+  unknownTotalNote: {
+    fontSize: 11,
+    color: '#F43F5E',
+    textAlign: 'center',
+    marginBottom: 8,
   },
   ingredientSourceBadgeText: {
     fontSize: 8.5,

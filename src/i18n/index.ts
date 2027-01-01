@@ -482,6 +482,9 @@ export const TRANSLATIONS = {
       decomposedIngredientsSub: 'Decomposed with AI and matched to USDA whole foods',
       usdaVerifiedBadge: 'USDA VERIFIED',
       aiEstimatedBadge: 'AI ESTIMATED',
+      unknownFoodBadge: 'UNKNOWN',
+      unknownFoodPrompt: 'Not found. Search for it or type the values.',
+      totalExcludesUnknown: 'Total excludes {count} unknown item(s).',
       aiSnapPhotoBadge: 'MEAL PHOTO',
     },
     coach: {

@@ -457,7 +457,7 @@ export const TRANSLATIONS = {
       scanNutritionTableBtn: 'Scan Label Photo',
       noBarcodeTitle: 'No Barcode? Scan Label',
       noBarcodeSub:
-        'Snap or upload a photo of the printed nutrition facts table.',
+        'Snap or upload a photo of the nutrition label. Needs a vision-capable OpenAI-compatible URL and key (Settings, OpenAI / Ollama tab).',
       scanLabelPhotoBtn: 'Scan Label Photo',
       uploadLabelBtn: 'Upload Label',
       extractingNutritionTable: 'Extracting nutrition table...',

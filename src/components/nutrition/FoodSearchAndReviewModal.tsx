@@ -1623,9 +1623,9 @@ export const FoodSearchAndReviewModal: React.FC<FoodSearchAndReviewModalProps> =
                     <View style={styles.labelScanHeader}>
                       <View style={styles.labelScanBadge}>
                         <Sparkles size={11} color="#00F0FF" />
-                        <Text style={styles.labelScanBadgeText}>nutrition-extractor</Text>
+                        <Text style={styles.labelScanBadgeText}>Vision label scan</Text>
                       </View>
-                      <Text style={styles.labelScanCardSubTitle}>LayoutLMv3 AI</Text>
+                      <Text style={styles.labelScanCardSubTitle}>OpenAI-compatible</Text>
                     </View>
 
                     <Text style={styles.labelScanCardTitle}>{t.nutrition.noBarcodeTitle}</Text>

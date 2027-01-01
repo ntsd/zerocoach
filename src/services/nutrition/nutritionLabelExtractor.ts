@@ -2,8 +2,7 @@ import { FoodItem, NutrientProfile } from '@/types/nutrition';
 import { OpenAICompatibleConfig } from '@/types/model';
 
 /**
- * Open Food Facts NutriSight Schema
- * Corresponds to openfoodfacts/nutrition-extractor (LayoutLMv3 token classification).
+ * Structured nutrition label data schema for vision and text label extraction.
  */
 export interface ExtractedNutritionData {
   productName: string;
@@ -75,7 +74,7 @@ export function buildFoodItemFromLabel(
   return {
     id: `off-label-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     name: data.productName || 'Scanned Nutrition Label',
-    brand: data.brand || 'Open Food Facts NutriSight',
+    brand: data.brand || 'Scanned Label',
     category: 'packaged_goods',
     servingSizeGrams: servingGrams,
     servingUnitName: servingUnit,
@@ -205,7 +204,7 @@ export function parseNutritionLabelText(rawText: string): LabelExtractionResult 
 
   const data: ExtractedNutritionData = {
     productName,
-    brand: 'Open Food Facts NutriSight',
+    brand: 'Scanned Label',
     servingSizeGrams: servingSize,
     servingUnitName: `${servingSize}g`,
     isPer100g,
@@ -231,16 +230,25 @@ export function parseNutritionLabelText(rawText: string): LabelExtractionResult 
 }
 
 /**
- * Analyzes a nutrition facts label photo using Open Food Facts NutriSight LayoutLMv3
- * extraction rules via the active vision model pipeline.
+ * Analyzes a nutrition facts label photo by sending it to an OpenAI-compatible
+ * vision chat endpoint.
  */
 export async function extractNutritionFromLabelPhoto(
   photoUri: string,
   base64Data?: string | null,
   openAIConfig?: OpenAICompatibleConfig
 ): Promise<LabelExtractionResult> {
+  if (!openAIConfig?.baseUrl?.trim() || !openAIConfig?.apiKey?.trim()) {
+    return {
+      success: false,
+      source: 'failed',
+      errorMessage:
+        'Label scan needs a Base API URL and an API key. Add them in Settings, OpenAI / Ollama tab.',
+    };
+  }
+
   // If OpenAI-compatible endpoint with vision capability is available
-  if (base64Data && openAIConfig && openAIConfig.baseUrl && openAIConfig.apiKey) {
+  if (base64Data) {
     try {
       let base = openAIConfig.baseUrl.trim().replace(/\/+$/, '');
       const url =
@@ -297,7 +305,7 @@ export async function extractNutritionFromLabelPhoto(
             if (!parsed.error && (parsed.calories > 0 || parsed.proteinGrams > 0 || parsed.carbsGrams > 0)) {
               const data: ExtractedNutritionData = {
                 productName: parsed.productName || 'Scanned Nutrition Label',
-                brand: parsed.brand || 'Open Food Facts NutriSight',
+                brand: parsed.brand || 'Scanned Label',
                 servingSizeGrams: parsed.servingSizeGrams || 100,
                 servingUnitName: parsed.servingSizeGrams ? `${parsed.servingSizeGrams}g` : '100g',
                 isPer100g: !!parsed.isPer100g,

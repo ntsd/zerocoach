@@ -7,6 +7,7 @@ export interface DecomposedIngredient {
   matchedFoodItem?: FoodItem;
   quantityGrams: number;
   nutrients: NutrientProfile;
+  isUnknown?: boolean;
 }
 
 export interface MealDecompositionResult {
@@ -15,6 +16,29 @@ export interface MealDecompositionResult {
   totalGrams: number;
   totalNutrients: NutrientProfile;
   asFoodItem: FoodItem;
+  hasUnknownIngredients?: boolean;
+}
+
+function zeroNutrients(): NutrientProfile {
+  return {
+    calories: 0,
+    proteinGrams: 0,
+    carbsGrams: 0,
+    fatGrams: 0,
+    fiberGrams: 0,
+    sugarGrams: 0,
+    vitaminA_mcg: 0,
+    vitaminC_mg: 0,
+    vitaminD_mcg: 0,
+    vitaminB12_mcg: 0,
+    vitaminE_mg: 0,
+    iron_mg: 0,
+    calcium_mg: 0,
+    magnesium_mg: 0,
+    potassium_mg: 0,
+    sodium_mg: 0,
+    zinc_mg: 0,
+  };
 }
 
 // Portion weight heuristics for common items
@@ -497,64 +521,31 @@ export function decomposeMealText(inputText: string): MealDecompositionResult {
         nutrients,
       });
     } else {
-      // Create a fallback estimated ingredient based on text
+      // Honest unknown item: keep in list with 0 nutrients instead of inventing calories
       const explicitGrams = extractExplicitWeight(chunk);
       const estGrams = explicitGrams !== null ? explicitGrams : 100;
-      // Default reasonable nutrient estimate for generic meal component
-      const fallback100g: NutrientProfile = {
-        calories: 150,
-        proteinGrams: 8,
-        carbsGrams: 15,
-        fatGrams: 6,
-        fiberGrams: 2,
-        vitaminA_mcg: 20,
-        vitaminC_mg: 5,
-        vitaminD_mcg: 0,
-        vitaminB12_mcg: 0.2,
-        vitaminE_mg: 0.5,
-        iron_mg: 1.0,
-        calcium_mg: 30,
-        magnesium_mg: 20,
-        potassium_mg: 180,
-        sodium_mg: 200,
-        zinc_mg: 0.8,
-      };
       ingredients.push({
         name: `${chunk} (~${Math.round(estGrams)}g)`,
         quantityGrams: estGrams,
-        nutrients: scaleNutrients(fallback100g, estGrams),
+        nutrients: zeroNutrients(),
+        isUnknown: true,
       });
     }
   }
 
-  // If no ingredients could be parsed from chunks, create a single entry
+  // If no ingredients could be parsed from chunks, create a single unknown entry
   if (ingredients.length === 0) {
     const singleExplicit = extractExplicitWeight(rawClean);
-    const fallbackGrams = singleExplicit !== null ? singleExplicit : 250;
-    const fallback100g: NutrientProfile = {
-      calories: 350,
-      proteinGrams: 20,
-      carbsGrams: 35,
-      fatGrams: 14,
-      fiberGrams: 4,
-      vitaminA_mcg: 50,
-      vitaminC_mg: 10,
-      vitaminD_mcg: 0.5,
-      vitaminB12_mcg: 0.8,
-      vitaminE_mg: 1.2,
-      iron_mg: 2.5,
-      calcium_mg: 80,
-      magnesium_mg: 45,
-      potassium_mg: 350,
-      sodium_mg: 450,
-      zinc_mg: 1.8,
-    };
+    const fallbackGrams = singleExplicit !== null ? singleExplicit : 100;
     ingredients.push({
       name: rawClean || 'Prepared Meal',
       quantityGrams: fallbackGrams,
-      nutrients: scaleNutrients(fallback100g, fallbackGrams),
+      nutrients: zeroNutrients(),
+      isUnknown: true,
     });
   }
+
+  const hasUnknownIngredients = ingredients.some((i) => Boolean(i.isUnknown));
 
   const totalGrams = Math.round(ingredients.reduce((sum, item) => sum + item.quantityGrams, 0));
   const totalNutrients = sumNutrients(ingredients.map((i) => i.nutrients));
@@ -587,6 +578,7 @@ export function decomposeMealText(inputText: string): MealDecompositionResult {
     totalGrams,
     totalNutrients,
     asFoodItem,
+    hasUnknownIngredients,
   };
 }
 
@@ -843,6 +835,7 @@ export function buildDecompositionFromAiJson(
     totalGrams,
     totalNutrients,
     asFoodItem,
+    hasUnknownIngredients: ingredients.some((i) => Boolean(i.isUnknown)),
   };
 }
 

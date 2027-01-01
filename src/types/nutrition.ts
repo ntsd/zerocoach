@@ -47,6 +47,7 @@ export interface DecomposedIngredientItem {
   matchedFoodItem?: FoodItem;
   quantityGrams: number;
   nutrients: NutrientProfile;
+  isUnknown?: boolean;
 }
 
 export interface FoodItem {
